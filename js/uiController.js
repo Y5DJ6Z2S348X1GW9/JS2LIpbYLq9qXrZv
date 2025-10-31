@@ -1,388 +1,407 @@
-// UI控制模块
+// UI Controller Module - Manages UI updates and interactions
 
-/**
- * UI控制器类
- */
-class UIController {
-    constructor() {
-        this.files = [];
-        this.selectedImage = null;
-        this.defaultImageUrl = 'assets/images/default.jpg';
-        this.defaultImageLoaded = false;
-    }
+const UIController = {
+    elements: {},
 
     /**
-     * 初始化UI
+     * Initialize UI controller
      */
     init() {
-        this.loadDefaultImage();
-    }
+        this.cacheElements();
+        this.setupDragAndDrop();
+    },
 
     /**
-     * 加载默认图片
+     * Cache DOM elements
      */
-    async loadDefaultImage() {
-        try {
-            const response = await fetch(this.defaultImageUrl);
-            if (response.ok) {
-                const blob = await response.blob();
-                this.selectedImage = new File([blob], 'default.jpg', { type: 'image/jpeg' });
-                this.defaultImageLoaded = true;
-                this.updateImagePreview(this.selectedImage);
-            }
-        } catch (error) {
-            console.warn('加载默认图片失败，用户需要手动上传:', error);
-        }
-    }
+    cacheElements() {
+        this.elements = {
+            // Upload boxes
+            imageUploadBox: document.getElementById('image-upload'),
+            targetUploadBox: document.getElementById('target-upload'),
+            
+            // File inputs
+            imageInput: document.getElementById('image-input'),
+            targetInput: document.getElementById('target-input'),
+            
+            // File info displays
+            imageInfo: document.getElementById('image-info'),
+            targetInfo: document.getElementById('target-info'),
+            
+            // Options
+            outputFilename: document.getElementById('output-filename'),
+            imageFormat: document.getElementById('image-format'),
+            preserveQuality: document.getElementById('preserve-quality'),
+            autoDownload: document.getElementById('auto-download'),
+            
+            // Action buttons
+            disguiseBtn: document.getElementById('disguise-btn'),
+            resetBtn: document.getElementById('reset-btn'),
+            downloadBtn: document.getElementById('download-btn'),
+            copyInfoBtn: document.getElementById('copy-info-btn'),
+            
+            // Progress
+            progressSection: document.getElementById('progress-section'),
+            progressFill: document.getElementById('progress-fill'),
+            progressText: document.getElementById('progress-text'),
+            
+            // Result
+            resultSection: document.getElementById('result-section'),
+            resultInfo: document.getElementById('result-info'),
+            
+            // Toast
+            toast: document.getElementById('toast'),
+            
+            // Tabs
+            tabBtns: document.querySelectorAll('.nav-btn'),
+            tabContents: document.querySelectorAll('.tab-content'),
+            
+            // Preview
+            previewInput: document.getElementById('preview-input'),
+            previewDisplay: document.getElementById('preview-display'),
+            
+            // Batch
+            batchImages: document.getElementById('batch-images'),
+            batchFiles: document.getElementById('batch-files'),
+            batchImagesCount: document.getElementById('batch-images-count'),
+            batchFilesCount: document.getElementById('batch-files-count'),
+            batchProcessBtn: document.getElementById('batch-process-btn'),
+            batchResults: document.getElementById('batch-results'),
+            batchAutoPair: document.getElementById('batch-auto-pair')
+        };
+    },
 
     /**
-     * 添加文件到列表
-     * @param {File} file - 文件对象
+     * Setup drag and drop functionality
      */
-    addFile(file) {
-        const validation = window.fileValidation.validateFileForDisguise(file);
-        if (!validation.valid) {
-            window.utils.showNotification(validation.message, 'error');
-            return false;
-        }
+    setupDragAndDrop() {
+        const setupDropZone = (element, callback) => {
+            if (!element) return;
 
-        // 检查是否已存在
-        if (this.files.some(f => f.name === file.name && f.size === file.size)) {
-            window.utils.showNotification('文件已存在', 'info');
-            return false;
-        }
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                element.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+            });
 
-        this.files.push(file);
-        this.updateFilesList();
-        this.showFilesSection();
-        return true;
-    }
+            ['dragenter', 'dragover'].forEach(eventName => {
+                element.addEventListener(eventName, () => {
+                    element.classList.add('drag-over');
+                });
+            });
 
-    /**
-     * 移除文件
-     * @param {number} index - 文件索引
-     */
-    removeFile(index) {
-        this.files.splice(index, 1);
-        this.updateFilesList();
-        if (this.files.length === 0) {
-            this.hideFilesSection();
-        }
-    }
+            ['dragleave', 'drop'].forEach(eventName => {
+                element.addEventListener(eventName, () => {
+                    element.classList.remove('drag-over');
+                });
+            });
 
-    /**
-     * 清空文件列表
-     */
-    clearFiles() {
-        this.files = [];
-        this.updateFilesList();
-        this.hideFilesSection();
-    }
+            element.addEventListener('drop', (e) => {
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    callback(files[0]);
+                }
+            });
+        };
 
-    /**
-     * 设置选择的图片
-     * @param {File} file - 图片文件
-     */
-    setSelectedImage(file) {
-        const validation = window.fileValidation.validateImageFile(file);
-        if (!validation.valid) {
-            window.utils.showNotification(validation.message, 'error');
-            return false;
-        }
-
-        this.selectedImage = file;
-        this.updateImagePreview(file);
-        this.showImageSection();
-        this.showActionSection();
-        return true;
-    }
-
-    /**
-     * 使用默认图片
-     */
-    async useDefaultImage() {
-        if (this.defaultImageLoaded && this.selectedImage) {
-            this.updateImagePreview(this.selectedImage);
-            this.showImageSection();
-            this.showActionSection();
-            window.utils.showNotification('已使用默认图片', 'success');
-        } else {
-            // 尝试重新加载
-            window.utils.showNotification('正在加载默认图片...', 'info', 2000);
-            await this.loadDefaultImage();
-            if (this.defaultImageLoaded && this.selectedImage) {
-                this.updateImagePreview(this.selectedImage);
-                this.showImageSection();
-                this.showActionSection();
-                window.utils.showNotification('已使用默认图片', 'success');
+        setupDropZone(this.elements.imageUploadBox, (file) => {
+            if (Utils.isImageFile(file)) {
+                this.handleImageSelect(file);
             } else {
-                window.utils.showNotification('默认图片加载失败，请手动上传图片', 'error');
+                this.showToast('请拖入图片文件', 'error');
             }
-        }
-    }
-
-    /**
-     * 更新文件列表显示
-     */
-    updateFilesList() {
-        const filesList = document.getElementById('filesList');
-        if (!filesList) return;
-
-        filesList.innerHTML = '';
-
-        this.files.forEach((file, index) => {
-            const fileItem = this.createFileItem(file, index);
-            filesList.appendChild(fileItem);
-        });
-    }
-
-    /**
-     * 创建文件项元素
-     * @param {File} file - 文件对象
-     * @param {number} index - 索引
-     * @returns {HTMLElement}
-     */
-    createFileItem(file, index) {
-        const item = document.createElement('div');
-        item.className = 'file-item fade-in';
-
-        const isArchive = window.fileValidation.isArchiveFile(file);
-        const isVideo = window.fileValidation.isVideoFile(file);
-        const iconSrc = isArchive ? 'assets/icons/archive.png' : 
-                       isVideo ? 'assets/icons/video.png' : 
-                       'assets/icons/file.png';
-
-        item.innerHTML = `
-            <img src="${iconSrc}" alt="文件图标" class="file-icon">
-            <div class="file-info">
-                <div class="file-name">${file.name}</div>
-                <div class="file-size">${window.utils.formatFileSize(file.size)}</div>
-            </div>
-            <button class="file-remove" data-index="${index}" title="移除">
-                <img src="assets/icons/close.png" alt="移除" style="width: 24px; height: 24px;">
-            </button>
-        `;
-
-        const removeBtn = item.querySelector('.file-remove');
-        removeBtn.addEventListener('click', () => {
-            this.removeFile(index);
         });
 
-        return item;
-    }
+        setupDropZone(this.elements.targetUploadBox, (file) => {
+            this.handleTargetSelect(file);
+        });
+    },
 
     /**
-     * 更新图片预览
-     * @param {File} file - 图片文件
+     * Handle image file selection
+     * @param {File} file - Selected image file
      */
-    async updateImagePreview(file) {
-        const container = document.getElementById('imagePreviewContainer');
-        if (!container) return;
-
-        try {
-            const dataURL = await window.utils.readFileAsDataURL(file);
-            container.innerHTML = `
-                <img src="${dataURL}" alt="预览图片" class="image-preview">
+    handleImageSelect(file) {
+        const validation = FileValidation.validateImageFile(file);
+        
+        if (validation.valid) {
+            this.elements.imageUploadBox.classList.add('has-file');
+            this.elements.imageInfo.innerHTML = `
+                <strong>${file.name}</strong><br>
+                大小: ${Utils.formatFileSize(file.size)}<br>
+                类型: ${file.type}
             `;
-        } catch (error) {
-            console.error('预览图片失败:', error);
-            container.innerHTML = `
-                <div class="image-preview-placeholder">
-                    <img src="assets/icons/image.png" alt="图片预览" class="placeholder-icon">
-                    <p>图片预览失败</p>
-                </div>
+            
+            if (validation.errors.length > 0) {
+                this.showToast(validation.errors.join(', '), 'warning');
+            }
+        } else {
+            this.showToast(validation.errors.join(', '), 'error');
+            this.elements.imageInput.value = '';
+        }
+        
+        this.updateDisguiseButton();
+    },
+
+    /**
+     * Handle target file selection
+     * @param {File} file - Selected target file
+     */
+    handleTargetSelect(file) {
+        const validation = FileValidation.validateTargetFile(file);
+        
+        if (validation.valid) {
+            this.elements.targetUploadBox.classList.add('has-file');
+            this.elements.targetInfo.innerHTML = `
+                <strong>${file.name}</strong><br>
+                大小: ${Utils.formatFileSize(file.size)}<br>
+                类型: ${FileValidation.getFileTypeDescription(file)}
             `;
+            
+            if (validation.warnings.length > 0) {
+                this.showToast(validation.warnings.join(', '), 'info');
+            }
+        } else {
+            this.showToast(validation.errors.join(', '), 'error');
+            this.elements.targetInput.value = '';
         }
-    }
+        
+        this.updateDisguiseButton();
+    },
 
     /**
-     * 显示文件列表区域
+     * Update disguise button state
      */
-    showFilesSection() {
-        const section = document.getElementById('filesSection');
-        if (section) {
-            section.style.display = 'block';
-        }
-    }
+    updateDisguiseButton() {
+        const hasImage = this.elements.imageInput.files.length > 0;
+        const hasTarget = this.elements.targetInput.files.length > 0;
+        this.elements.disguiseBtn.disabled = !(hasImage && hasTarget);
+    },
 
     /**
-     * 隐藏文件列表区域
+     * Show progress
+     * @param {number} percent - Progress percentage (0-100)
+     * @param {string} message - Progress message
      */
-    hideFilesSection() {
-        const section = document.getElementById('filesSection');
-        if (section) {
-            section.style.display = 'none';
-        }
-    }
+    showProgress(percent, message) {
+        this.elements.progressSection.style.display = 'block';
+        this.elements.progressFill.style.width = percent + '%';
+        this.elements.progressText.textContent = message;
+    },
 
     /**
-     * 显示图片选择区域
-     */
-    showImageSection() {
-        const section = document.getElementById('imageSection');
-        if (section) {
-            section.style.display = 'block';
-        }
-    }
-
-    /**
-     * 显示操作区域
-     */
-    showActionSection() {
-        const section = document.getElementById('actionSection');
-        if (section) {
-            section.style.display = 'block';
-        }
-    }
-
-    /**
-     * 显示进度条
-     * @param {number} progress - 进度百分比 (0-100)
-     * @param {string} text - 进度文本
-     */
-    showProgress(progress, text) {
-        const container = document.getElementById('progressContainer');
-        const fill = document.getElementById('progressFill');
-        const textEl = document.getElementById('progressText');
-
-        if (container) container.style.display = 'block';
-        if (fill) fill.style.width = `${progress}%`;
-        if (textEl) textEl.textContent = text || '处理中...';
-    }
-
-    /**
-     * 隐藏进度条
+     * Hide progress
      */
     hideProgress() {
-        const container = document.getElementById('progressContainer');
-        if (container) container.style.display = 'none';
-    }
+        this.elements.progressSection.style.display = 'none';
+    },
 
     /**
-     * 显示处理结果
-     * @param {Array} results - 处理结果数组
+     * Show result
+     * @param {Object} result - Processing result
      */
-    showResults(results) {
-        const section = document.getElementById('resultsSection');
-        const list = document.getElementById('resultsList');
-        
-        if (!section || !list) return;
-
-        section.style.display = 'block';
-        list.innerHTML = '';
-
-        // 添加批量下载按钮
-        if (results.length > 1) {
-            const batchDownloadBtn = document.createElement('div');
-            batchDownloadBtn.className = 'batch-download-container';
-            batchDownloadBtn.innerHTML = `
-                <button class="btn btn-success btn-large" id="batchDownloadBtn">
-                    <img src="assets/icons/download.png" alt="批量下载" class="btn-icon">
-                    <span>批量下载所有文件 (${results.length})</span>
-                </button>
-            `;
-            list.appendChild(batchDownloadBtn);
-
-            const btn = batchDownloadBtn.querySelector('#batchDownloadBtn');
-            btn.addEventListener('click', () => {
-                this.downloadAllResults(results);
-            });
+    showResult(result) {
+        if (!result.success) {
+            this.showToast('处理失败: ' + result.error, 'error');
+            return;
         }
 
+        const report = FileProcessor.generateReport(result);
+        this.elements.resultInfo.innerHTML = `<pre>${report}</pre>`;
+        this.elements.resultSection.style.display = 'block';
+        
+        // Store result for download
+        window.currentResult = result;
+        
+        // Auto download if enabled
+        if (this.elements.autoDownload.checked) {
+            Utils.downloadFile(result.blob, result.filename);
+        }
+        
+        this.showToast('文件伪装成功！', 'success');
+    },
+
+    /**
+     * Hide result
+     */
+    hideResult() {
+        this.elements.resultSection.style.display = 'none';
+        window.currentResult = null;
+    },
+
+    /**
+     * Show toast notification
+     * @param {string} message - Toast message
+     * @param {string} type - Toast type (success, error, warning, info)
+     */
+    showToast(message, type = 'info') {
+        const toast = this.elements.toast;
+        toast.textContent = message;
+        toast.className = 'toast show ' + type;
+        
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    },
+
+    /**
+     * Reset form
+     */
+    resetForm() {
+        // Clear file inputs
+        this.elements.imageInput.value = '';
+        this.elements.targetInput.value = '';
+        
+        // Clear file info
+        this.elements.imageInfo.innerHTML = '';
+        this.elements.targetInfo.innerHTML = '';
+        
+        // Remove has-file class
+        this.elements.imageUploadBox.classList.remove('has-file');
+        this.elements.targetUploadBox.classList.remove('has-file');
+        
+        // Clear output filename
+        this.elements.outputFilename.value = '';
+        
+        // Hide progress and result
+        this.hideProgress();
+        this.hideResult();
+        
+        // Disable disguise button
+        this.updateDisguiseButton();
+        
+        this.showToast('已重置', 'info');
+    },
+
+    /**
+     * Switch tab
+     * @param {string} tabName - Tab name
+     */
+    switchTab(tabName) {
+        // Update tab buttons
+        this.elements.tabBtns.forEach(btn => {
+            if (btn.dataset.tab === tabName) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        
+        // Update tab contents
+        this.elements.tabContents.forEach(content => {
+            if (content.id === `tab-${tabName}`) {
+                content.classList.add('active');
+            } else {
+                content.classList.remove('active');
+            }
+        });
+    },
+
+    /**
+     * Show preview
+     * @param {File} file - File to preview
+     */
+    async showPreview(file) {
+        try {
+            const dataUrl = await Utils.readFileAsDataURL(file);
+            const verification = await FileProcessor.verifyDisguisedFile(file);
+            
+            let html = `<img src="${dataUrl}" alt="Preview">`;
+            
+            if (verification.success) {
+                html += `<div class="preview-info">
+                    <p>${verification.message}</p>
+                    ${verification.hasHiddenData ? `
+                        <p>图片大小: ${Utils.formatFileSize(verification.imageSize)}</p>
+                        <p>隐藏数据: ${Utils.formatFileSize(verification.hiddenSize)}</p>
+                        <p>总大小: ${Utils.formatFileSize(verification.totalSize)}</p>
+                    ` : ''}
+                </div>`;
+            }
+            
+            this.elements.previewDisplay.innerHTML = html;
+        } catch (error) {
+            this.showToast('预览失败: ' + error.message, 'error');
+        }
+    },
+
+    /**
+     * Update batch counts
+     * @param {number} imageCount - Number of images
+     * @param {number} fileCount - Number of files
+     */
+    updateBatchCounts(imageCount, fileCount) {
+        this.elements.batchImagesCount.textContent = imageCount > 0 ? 
+            `已选择 ${imageCount} 个图片` : '';
+        this.elements.batchFilesCount.textContent = fileCount > 0 ? 
+            `已选择 ${fileCount} 个文件` : '';
+        
+        this.elements.batchProcessBtn.disabled = !(imageCount > 0 && fileCount > 0);
+    },
+
+    /**
+     * Show batch results
+     * @param {Array} results - Array of processing results
+     */
+    showBatchResults(results) {
+        let html = '';
+        
         results.forEach((result, index) => {
-            const resultItem = this.createResultItem(result, index);
-            list.appendChild(resultItem);
-        });
-
-        // 滚动到结果区域
-        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    /**
-     * 批量下载所有结果
-     * @param {Array} results - 结果数组
-     */
-    downloadAllResults(results) {
-        let delay = 0;
-        results.forEach((result) => {
-            setTimeout(() => {
-                window.utils.downloadFile(result.blob, result.filename);
-            }, delay);
-            delay += 300; // 每个文件延迟300ms，避免浏览器阻止多个下载
-        });
-        window.utils.showNotification(`开始批量下载 ${results.length} 个文件`, 'success');
-    }
-
-    /**
-     * 创建结果项元素
-     * @param {Object} result - 结果对象
-     * @param {number} index - 索引
-     * @returns {HTMLElement}
-     */
-    createResultItem(result, index) {
-        const item = document.createElement('div');
-        item.className = 'result-item fade-in';
-
-        item.innerHTML = `
-            <img src="assets/icons/success.png" alt="成功" class="result-icon">
-            <div class="result-info">
-                <div class="result-name">${result.filename}</div>
-                <div class="result-details">
-                    原始文件: ${result.originalFilename} | 
-                    大小: ${window.utils.formatFileSize(result.blob.size)} | 
-                    改回后缀名: .${result.originalExtension}
+            const statusClass = result.success ? 'success' : 'error';
+            const statusIcon = result.success ? '✓' : '✗';
+            
+            html += `
+                <div class="batch-result-item ${statusClass}">
+                    <div class="badge badge-${statusClass}">${statusIcon}</div>
+                    <p><strong>${result.filename || result.imageName}</strong></p>
+                    ${result.success ? `
+                        <p>${Utils.formatFileSize(result.totalSize)}</p>
+                        <button class="btn-primary btn-sm" onclick="UIController.downloadBatchResult(${index})">
+                            下载
+                        </button>
+                    ` : `
+                        <p class="error">${result.error}</p>
+                    `}
                 </div>
-                <div class="result-tip">
-                    💡 提示: 下载后请将文件扩展名改为 .${result.originalExtension} 即可正常使用
-                </div>
-            </div>
-            <div class="result-actions">
-                <button class="btn btn-secondary btn-small result-copy" data-filename="${result.filename}" title="复制文件名">
-                    <img src="assets/icons/copy.png" alt="复制" class="btn-icon" style="width: 16px; height: 16px;">
-                </button>
-                <button class="btn btn-success result-download" data-index="${index}">
-                    <img src="assets/icons/download.png" alt="下载" class="btn-icon">
-                    <span>下载</span>
-                </button>
-            </div>
-        `;
-
-        const downloadBtn = item.querySelector('.result-download');
-        downloadBtn.addEventListener('click', () => {
-            window.utils.downloadFile(result.blob, result.filename);
-            window.utils.showNotification('开始下载: ' + result.filename, 'success');
+            `;
         });
-
-        const copyBtn = item.querySelector('.result-copy');
-        copyBtn.addEventListener('click', () => {
-            const filename = copyBtn.getAttribute('data-filename');
-            navigator.clipboard.writeText(filename).then(() => {
-                window.utils.showNotification('文件名已复制到剪贴板', 'success');
-            }).catch(() => {
-                window.utils.showNotification('复制失败', 'error');
-            });
-        });
-
-        return item;
-    }
+        
+        this.elements.batchResults.innerHTML = html;
+        
+        // Store batch results
+        window.batchResults = results;
+        
+        const successCount = results.filter(r => r.success).length;
+        this.showToast(`批量处理完成: ${successCount}/${results.length} 成功`, 
+            successCount === results.length ? 'success' : 'warning');
+    },
 
     /**
-     * 获取文件列表
-     * @returns {Array<File>}
+     * Download batch result
+     * @param {number} index - Result index
      */
-    getFiles() {
-        return this.files;
-    }
+    downloadBatchResult(index) {
+        if (window.batchResults && window.batchResults[index]) {
+            const result = window.batchResults[index];
+            if (result.success && result.blob) {
+                Utils.downloadFile(result.blob, result.filename);
+            }
+        }
+    },
 
     /**
-     * 获取选择的图片
-     * @returns {File|null}
+     * Download all batch results
      */
-    getSelectedImage() {
-        return this.selectedImage;
+    async downloadAllBatchResults() {
+        if (!window.batchResults) return;
+        
+        for (const result of window.batchResults) {
+            if (result.success && result.blob) {
+                Utils.downloadFile(result.blob, result.filename);
+                await Utils.sleep(500); // Delay to avoid browser blocking
+            }
+        }
     }
-}
-
-// 创建全局UI控制器实例
-window.uiController = new UIController();
+};
 

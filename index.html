@@ -3,146 +3,266 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>文件伪装工具 - 图片伪装压缩包/视频</title>
+    <title>文件伪装工具 - File Disguiser</title>
+    <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     
-    <!-- CSS模块 -->
-    <link rel="stylesheet" href="css/reset.css">
+    <!-- CSS Modules -->
     <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/reset.css">
     <link rel="stylesheet" href="css/layout.css">
-    <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/animations.css">
     <link rel="stylesheet" href="css/responsive.css">
-    
-    <!-- 图标 -->
-    <link rel="icon" href="assets/icons/favicon.png" type="image/png">
-    <link rel="shortcut icon" href="assets/icons/favicon.png" type="image/png">
+    <link rel="stylesheet" href="css/enhancements.css">
 </head>
 <body>
-    <div class="app-container">
-        <!-- 头部 -->
-        <header class="header">
-            <div class="header-content">
-                <div class="logo-section">
-                    <img src="assets/icons/logo.png" alt="Logo" class="logo-img">
-                    <h1 class="logo-text">文件伪装工具</h1>
-                </div>
-                <p class="header-subtitle">安全、快速、可靠的文件伪装服务</p>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <img src="assets/icons/logo.png" alt="Logo" class="logo-img">
+                <h1>文件伪装工具</h1>
             </div>
-        </header>
+            <nav class="nav">
+                <button class="nav-btn active" data-tab="disguise">伪装文件</button>
+                <button class="nav-btn" data-tab="preview">预览文件</button>
+                <button class="nav-btn" data-tab="batch">批量处理</button>
+                <button class="nav-btn" data-tab="help">使用说明</button>
+            </nav>
+        </div>
+    </header>
 
-        <!-- 主内容区 -->
-        <main class="main-content">
-            <!-- 上传区域 -->
-            <section class="upload-section">
-                <div class="upload-container">
-                    <div class="upload-area" id="uploadArea">
-                        <div class="upload-icon-wrapper">
-                            <img src="assets/icons/upload.png" alt="上传" class="upload-icon">
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <!-- Tab: Disguise -->
+            <section id="tab-disguise" class="tab-content active">
+                <div class="upload-section">
+                    <div class="upload-box" id="image-upload">
+                        <img src="assets/icons/image.png" alt="Image" class="upload-icon">
+                        <h3>选择图片文件</h3>
+                        <p>支持 JPG, PNG, GIF, BMP, WEBP</p>
+                        <input type="file" id="image-input" accept="image/*" hidden>
+                        <button class="btn-primary" onclick="document.getElementById('image-input').click()">
+                            <img src="assets/icons/upload.png" alt="Upload" class="btn-icon">
+                            选择图片
+                        </button>
+                        <div class="file-info" id="image-info"></div>
+                    </div>
+
+                    <div class="upload-box" id="target-upload">
+                        <img src="assets/icons/file.png" alt="File" class="upload-icon">
+                        <h3>选择要伪装的文件</h3>
+                        <p>支持所有格式的压缩包和视频</p>
+                        <input type="file" id="target-input" hidden>
+                        <button class="btn-primary" onclick="document.getElementById('target-input').click()">
+                            <img src="assets/icons/upload.png" alt="Upload" class="btn-icon">
+                            选择文件
+                        </button>
+                        <div class="file-info" id="target-info"></div>
+                    </div>
+                </div>
+
+                <div class="options-section">
+                    <h3>伪装选项</h3>
+                    <div class="options-grid">
+                        <div class="option-item">
+                            <label>输出文件名：</label>
+                            <input type="text" id="output-filename" placeholder="自动生成" class="input-field">
                         </div>
-                        <h2 class="upload-title">拖拽文件到此处或点击上传</h2>
-                        <p class="upload-subtitle">支持所有格式的压缩包和视频文件</p>
-                        <input type="file" id="fileInput" class="file-input" accept="*/*" multiple>
-                        <button class="btn btn-primary" id="selectFileBtn">选择文件</button>
+                        <div class="option-item">
+                            <label>图片格式：</label>
+                            <select id="image-format" class="select-field">
+                                <option value="keep">保持原格式</option>
+                                <option value="jpg">JPG</option>
+                                <option value="png">PNG</option>
+                            </select>
+                        </div>
+                        <div class="option-item">
+                            <label>
+                                <input type="checkbox" id="preserve-quality" checked>
+                                保持图片质量
+                            </label>
+                        </div>
+                        <div class="option-item">
+                            <label>
+                                <input type="checkbox" id="auto-download" checked>
+                                完成后自动下载
+                            </label>
+                        </div>
                     </div>
                 </div>
-            </section>
 
-            <!-- 文件列表 -->
-            <section class="files-section" id="filesSection" style="display: none;">
-                <div class="section-header">
-                    <h2 class="section-title">待处理文件</h2>
-                    <button class="btn btn-secondary btn-small" id="clearAllBtn">清空列表</button>
-                </div>
-                <div class="files-list" id="filesList"></div>
-            </section>
-
-            <!-- 伪装图片选择 -->
-            <section class="image-section" id="imageSection" style="display: none;">
-                <div class="section-header">
-                    <h2 class="section-title">选择伪装图片</h2>
-                    <div class="image-options">
-                        <button class="btn btn-secondary btn-small" id="useDefaultImageBtn">使用默认图片</button>
-                        <button class="btn btn-secondary btn-small" id="uploadImageBtn">上传自定义图片</button>
-                    </div>
-                </div>
-                <div class="image-preview-container" id="imagePreviewContainer">
-                    <div class="image-preview-placeholder">
-                        <img src="assets/icons/image.png" alt="图片预览" class="placeholder-icon">
-                        <p>请选择或上传一张图片作为伪装</p>
-                    </div>
-                </div>
-                <input type="file" id="imageInput" class="file-input" accept="image/*" style="display: none;">
-            </section>
-
-            <!-- 处理操作区 -->
-            <section class="action-section" id="actionSection" style="display: none;">
-                <div class="action-container">
-                    <button class="btn btn-success btn-large" id="processBtn">
-                        <img src="assets/icons/process.png" alt="处理" class="btn-icon">
-                        <span>开始伪装处理</span>
+                <div class="action-section">
+                    <button class="btn-action" id="disguise-btn" disabled>
+                        <img src="assets/icons/process.png" alt="Process" class="btn-icon">
+                        开始伪装
                     </button>
-                    <div class="progress-container" id="progressContainer" style="display: none;">
-                        <div class="progress-bar">
-                            <div class="progress-fill" id="progressFill"></div>
+                    <button class="btn-secondary" id="reset-btn">
+                        <img src="assets/icons/close.png" alt="Reset" class="btn-icon">
+                        重置
+                    </button>
+                </div>
+
+                <div class="progress-section" id="progress-section" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="progress-text" id="progress-text">处理中...</div>
+                </div>
+
+                <div class="result-section" id="result-section" style="display: none;">
+                    <div class="result-card">
+                        <img src="assets/icons/success.png" alt="Success" class="result-icon">
+                        <h3>伪装成功！</h3>
+                        <div class="result-info" id="result-info"></div>
+                        <div class="result-actions">
+                            <button class="btn-primary" id="download-btn">
+                                <img src="assets/icons/download.png" alt="Download" class="btn-icon">
+                                下载文件
+                            </button>
+                            <button class="btn-secondary" id="copy-info-btn">
+                                <img src="assets/icons/copy.png" alt="Copy" class="btn-icon">
+                                复制信息
+                            </button>
                         </div>
-                        <p class="progress-text" id="progressText">处理中...</p>
                     </div>
                 </div>
             </section>
 
-            <!-- 结果展示区 -->
-            <section class="results-section" id="resultsSection" style="display: none;">
-                <div class="section-header">
-                    <h2 class="section-title">处理结果</h2>
+            <!-- Tab: Preview -->
+            <section id="tab-preview" class="tab-content">
+                <div class="preview-section">
+                    <div class="upload-box">
+                        <img src="assets/icons/image.png" alt="Preview" class="upload-icon">
+                        <h3>预览伪装文件</h3>
+                        <p>查看伪装后的图片效果</p>
+                        <input type="file" id="preview-input" accept="image/*" hidden>
+                        <button class="btn-primary" onclick="document.getElementById('preview-input').click()">
+                            选择文件
+                        </button>
+                    </div>
+                    <div class="preview-display" id="preview-display"></div>
                 </div>
-                <div class="results-list" id="resultsList"></div>
             </section>
 
-            <!-- 说明区域 -->
-            <section class="info-section">
-                <div class="info-card">
-                    <div class="info-icon-wrapper">
-                        <img src="assets/icons/info.png" alt="说明" class="info-icon">
+            <!-- Tab: Batch -->
+            <section id="tab-batch" class="tab-content">
+                <div class="batch-section">
+                    <div class="batch-header">
+                        <h3>批量处理</h3>
+                        <p>一次性处理多个文件</p>
                     </div>
-                    <h3 class="info-title">使用说明</h3>
-                    <ul class="info-list">
-                        <li>上传需要伪装的压缩包或视频文件</li>
-                        <li>选择一张图片作为伪装封面</li>
-                        <li>点击"开始伪装处理"生成伪装文件</li>
-                        <li>下载生成的图片文件，改回原始后缀名即可正常使用</li>
-                        <li>图片文件可以正常显示，不影响查看</li>
-                    </ul>
-                </div>
-                <div class="info-card">
-                    <div class="info-icon-wrapper">
-                        <img src="assets/icons/warning.png" alt="注意" class="info-icon">
+                    <div class="batch-upload">
+                        <div class="upload-box">
+                            <img src="assets/icons/archive.png" alt="Batch" class="upload-icon">
+                            <h3>选择多个图片</h3>
+                            <input type="file" id="batch-images" accept="image/*" multiple hidden>
+                            <button class="btn-primary" onclick="document.getElementById('batch-images').click()">
+                                选择图片
+                            </button>
+                            <div id="batch-images-count"></div>
+                        </div>
+                        <div class="upload-box">
+                            <img src="assets/icons/file.png" alt="Files" class="upload-icon">
+                            <h3>选择多个文件</h3>
+                            <input type="file" id="batch-files" multiple hidden>
+                            <button class="btn-primary" onclick="document.getElementById('batch-files').click()">
+                                选择文件
+                            </button>
+                            <div id="batch-files-count"></div>
+                        </div>
                     </div>
-                    <h3 class="info-title">注意事项</h3>
-                    <ul class="info-list">
-                        <li>伪装后的文件大小 = 图片大小 + 原始文件大小</li>
-                        <li>改回后缀名时，请确保使用正确的原始文件扩展名</li>
-                        <li>支持的压缩包格式：ZIP, RAR, 7Z, TAR, GZ, BZ2等所有格式</li>
-                        <li>支持的视频格式：MP4, AVI, MKV, MOV, FLV等所有格式</li>
-                        <li>图片格式：JPG, PNG, GIF, WEBP等常见格式</li>
-                    </ul>
+                    <div class="batch-options">
+                        <label>
+                            <input type="checkbox" id="batch-auto-pair" checked>
+                            自动配对（按顺序一一对应）
+                        </label>
+                    </div>
+                    <div class="action-section">
+                        <button class="btn-action" id="batch-process-btn" disabled>
+                            批量伪装
+                        </button>
+                    </div>
+                    <div class="batch-results" id="batch-results"></div>
                 </div>
             </section>
-        </main>
 
-        <!-- 页脚 -->
-        <footer class="footer">
-            <p>&copy; 2024 文件伪装工具 - 安全可靠的文件伪装服务</p>
-        </footer>
-    </div>
+            <!-- Tab: Help -->
+            <section id="tab-help" class="tab-content">
+                <div class="help-section">
+                    <div class="help-card">
+                        <img src="assets/icons/info.png" alt="Info" class="help-icon">
+                        <h3>使用说明</h3>
+                        <ol>
+                            <li>选择一张图片文件（用于伪装外观）</li>
+                            <li>选择要伪装的压缩包或视频文件</li>
+                            <li>点击"开始伪装"按钮</li>
+                            <li>下载生成的伪装文件</li>
+                            <li>将文件后缀名改回原始格式即可使用</li>
+                        </ol>
+                    </div>
 
-    <!-- JS模块 -->
+                    <div class="help-card">
+                        <img src="assets/icons/warning.png" alt="Warning" class="help-icon">
+                        <h3>重要提示</h3>
+                        <ul>
+                            <li>伪装后的文件看起来是图片，但包含了原始文件的完整数据</li>
+                            <li>图片仍然可以正常显示</li>
+                            <li>将后缀名改回原格式（如.zip、.mp4）后可正常使用</li>
+                            <li>支持所有格式的压缩包（zip、rar、7z等）</li>
+                            <li>支持所有格式的视频（mp4、avi、mkv等）</li>
+                            <li>文件大小无限制</li>
+                        </ul>
+                    </div>
+
+                    <div class="help-card">
+                        <h3>示例</h3>
+                        <div class="example-box">
+                            <p><strong>伪装压缩包：</strong></p>
+                            <p>1. 选择 photo.jpg + archive.zip</p>
+                            <p>2. 生成 photo_disguised.jpg</p>
+                            <p>3. 重命名为 archive.zip 即可解压</p>
+                        </div>
+                        <div class="example-box">
+                            <p><strong>伪装视频：</strong></p>
+                            <p>1. 选择 picture.png + video.mp4</p>
+                            <p>2. 生成 picture_disguised.png</p>
+                            <p>3. 重命名为 video.mp4 即可播放</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 文件伪装工具. 仅供学习交流使用.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <!-- JavaScript Modules -->
     <script src="js/utils.js"></script>
     <script src="js/fileValidation.js"></script>
+    <script src="js/advancedMerger.js"></script>
+    <script src="js/largeFileHandler.js"></script>
     <script src="js/fileProcessor.js"></script>
+    <script src="js/advancedFeatures.js"></script>
+    <script src="js/performanceOptimizer.js"></script>
+    <script src="js/errorHandler.js"></script>
+    <script src="js/accessibilityHelper.js"></script>
+    <script src="js/downloadHelper.js"></script>
+    <script src="js/themeSwitcher.js"></script>
     <script src="js/uiController.js"></script>
     <script src="js/eventHandlers.js"></script>
     <script src="js/main.js"></script>
+    <!-- Optional: Test Suite (comment out in production) -->
+    <!-- <script src="js/test.js"></script> -->
 </body>
 </html>
 
