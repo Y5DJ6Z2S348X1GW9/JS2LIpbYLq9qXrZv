@@ -179,22 +179,35 @@ const AdvancedMerger = {
         console.log(`Image type: ${imageExt}, Target type: ${targetExt}`);
         console.log(`Detected: JPEG=${isJpeg}, PNG=${isPng}, ZIP=${isZip}, RAR=${isRar}, 7Z=${is7z}`);
         
-        // 🔥 CRITICAL: Use specialized fixers for different archive types!
+        // 🔥 CRITICAL: Use TRUE POLYGLOT for ZIP files!
         
-        // ZIP files - need offset fixing
+        // ZIP files - create a true polyglot (valid as both image and ZIP)
         if (isZip) {
-            console.log('🎯 Using ZIP fixer for maximum compatibility!');
+            console.log('🎯 Creating TRUE POLYGLOT for maximum compatibility!');
             try {
-                const fixedBuffer = await ZipFixer.mergeWithZipFix(imageBuffer, targetBuffer);
+                const polyglotBlob = await TruePolyglot.createZipPolyglot(imageFile, targetFile);
+                const polyglotBuffer = await polyglotBlob.arrayBuffer();
+                
                 return {
                     success: true,
-                    buffer: fixedBuffer,
+                    buffer: polyglotBuffer,
                     method: 0,
-                    methodName: 'ZIP Structure Fixer (BEST)'
+                    methodName: 'True Polyglot (Image+ZIP) - BEST!'
                 };
             } catch (error) {
-                console.error('ZIP fixer error:', error);
-                // Continue to other methods
+                console.error('Polyglot creation error:', error);
+                // Try ZIP fixer as fallback
+                try {
+                    const fixedBuffer = await ZipFixer.mergeWithZipFix(imageBuffer, targetBuffer);
+                    return {
+                        success: true,
+                        buffer: fixedBuffer,
+                        method: 0,
+                        methodName: 'ZIP Structure Fixer (Fallback)'
+                    };
+                } catch (error2) {
+                    console.error('ZIP fixer error:', error2);
+                }
             }
         }
         

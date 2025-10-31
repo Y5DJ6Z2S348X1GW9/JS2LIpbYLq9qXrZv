@@ -316,13 +316,50 @@ const UIController = {
                         <p>图片大小: ${Utils.formatFileSize(verification.imageSize)}</p>
                         <p>隐藏数据: ${Utils.formatFileSize(verification.hiddenSize)}</p>
                         <p>总大小: ${Utils.formatFileSize(verification.totalSize)}</p>
+                        <button class="btn-primary" onclick="UIController.extractHiddenFile('${file.name}')">
+                            <img src="assets/icons/download.png" alt="Extract" class="btn-icon">
+                            提取隐藏文件
+                        </button>
                     ` : ''}
                 </div>`;
             }
             
+            // Store file for extraction
+            window.currentPreviewFile = file;
+            
             this.elements.previewDisplay.innerHTML = html;
         } catch (error) {
             this.showToast('预览失败: ' + error.message, 'error');
+        }
+    },
+
+    /**
+     * Extract hidden file from preview
+     */
+    async extractHiddenFile(originalName) {
+        if (!window.currentPreviewFile) {
+            this.showToast('没有可提取的文件', 'error');
+            return;
+        }
+
+        this.showToast('正在提取隐藏文件...', 'info');
+
+        try {
+            const result = await Extractor.autoExtractAndDownload(
+                window.currentPreviewFile,
+                originalName
+            );
+
+            if (result.success) {
+                this.showToast(
+                    `提取成功！已下载: ${result.filename} (${Utils.formatFileSize(result.size)})`,
+                    'success'
+                );
+            } else {
+                this.showToast('提取失败: ' + result.error, 'error');
+            }
+        } catch (error) {
+            this.showToast('提取失败: ' + error.message, 'error');
         }
     },
 
