@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件伪装工具 - 图片伪装压缩包/视频</title>
+    
+    <!-- CSS模块 -->
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/typography.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    
+    <!-- 图标 -->
+    <link rel="icon" href="assets/icons/favicon.png" type="image/png">
+    <link rel="shortcut icon" href="assets/icons/favicon.png" type="image/png">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <img src="assets/icons/logo.png" alt="Logo" class="logo-img">
+                    <h1 class="logo-text">文件伪装工具</h1>
+                </div>
+                <p class="header-subtitle">安全、快速、可靠的文件伪装服务</p>
+            </div>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 上传区域 -->
+            <section class="upload-section">
+                <div class="upload-container">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon-wrapper">
+                            <img src="assets/icons/upload.png" alt="上传" class="upload-icon">
+                        </div>
+                        <h2 class="upload-title">拖拽文件到此处或点击上传</h2>
+                        <p class="upload-subtitle">支持所有格式的压缩包和视频文件</p>
+                        <input type="file" id="fileInput" class="file-input" accept="*/*" multiple>
+                        <button class="btn btn-primary" id="selectFileBtn">选择文件</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 文件列表 -->
+            <section class="files-section" id="filesSection" style="display: none;">
+                <div class="section-header">
+                    <h2 class="section-title">待处理文件</h2>
+                    <button class="btn btn-secondary btn-small" id="clearAllBtn">清空列表</button>
+                </div>
+                <div class="files-list" id="filesList"></div>
+            </section>
+
+            <!-- 伪装图片选择 -->
+            <section class="image-section" id="imageSection" style="display: none;">
+                <div class="section-header">
+                    <h2 class="section-title">选择伪装图片</h2>
+                    <div class="image-options">
+                        <button class="btn btn-secondary btn-small" id="useDefaultImageBtn">使用默认图片</button>
+                        <button class="btn btn-secondary btn-small" id="uploadImageBtn">上传自定义图片</button>
+                    </div>
+                </div>
+                <div class="image-preview-container" id="imagePreviewContainer">
+                    <div class="image-preview-placeholder">
+                        <img src="assets/icons/image.png" alt="图片预览" class="placeholder-icon">
+                        <p>请选择或上传一张图片作为伪装</p>
+                    </div>
+                </div>
+                <input type="file" id="imageInput" class="file-input" accept="image/*" style="display: none;">
+            </section>
+
+            <!-- 处理操作区 -->
+            <section class="action-section" id="actionSection" style="display: none;">
+                <div class="action-container">
+                    <button class="btn btn-success btn-large" id="processBtn">
+                        <img src="assets/icons/process.png" alt="处理" class="btn-icon">
+                        <span>开始伪装处理</span>
+                    </button>
+                    <div class="progress-container" id="progressContainer" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <p class="progress-text" id="progressText">处理中...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 结果展示区 -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="section-header">
+                    <h2 class="section-title">处理结果</h2>
+                </div>
+                <div class="results-list" id="resultsList"></div>
+            </section>
+
+            <!-- 说明区域 -->
+            <section class="info-section">
+                <div class="info-card">
+                    <div class="info-icon-wrapper">
+                        <img src="assets/icons/info.png" alt="说明" class="info-icon">
+                    </div>
+                    <h3 class="info-title">使用说明</h3>
+                    <ul class="info-list">
+                        <li>上传需要伪装的压缩包或视频文件</li>
+                        <li>选择一张图片作为伪装封面</li>
+                        <li>点击"开始伪装处理"生成伪装文件</li>
+                        <li>下载生成的图片文件，改回原始后缀名即可正常使用</li>
+                        <li>图片文件可以正常显示，不影响查看</li>
+                    </ul>
+                </div>
+                <div class="info-card">
+                    <div class="info-icon-wrapper">
+                        <img src="assets/icons/warning.png" alt="注意" class="info-icon">
+                    </div>
+                    <h3 class="info-title">注意事项</h3>
+                    <ul class="info-list">
+                        <li>伪装后的文件大小 = 图片大小 + 原始文件大小</li>
+                        <li>改回后缀名时，请确保使用正确的原始文件扩展名</li>
+                        <li>支持的压缩包格式：ZIP, RAR, 7Z, TAR, GZ, BZ2等所有格式</li>
+                        <li>支持的视频格式：MP4, AVI, MKV, MOV, FLV等所有格式</li>
+                        <li>图片格式：JPG, PNG, GIF, WEBP等常见格式</li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+
+        <!-- 页脚 -->
+        <footer class="footer">
+            <p>&copy; 2024 文件伪装工具 - 安全可靠的文件伪装服务</p>
+        </footer>
+    </div>
+
+    <!-- JS模块 -->
+    <script src="js/utils.js"></script>
+    <script src="js/fileValidation.js"></script>
+    <script src="js/fileProcessor.js"></script>
+    <script src="js/uiController.js"></script>
+    <script src="js/eventHandlers.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
+
