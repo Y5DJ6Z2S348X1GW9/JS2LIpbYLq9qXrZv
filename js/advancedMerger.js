@@ -179,6 +179,57 @@ const AdvancedMerger = {
         console.log(`Image type: ${imageExt}, Target type: ${targetExt}`);
         console.log(`Detected: JPEG=${isJpeg}, PNG=${isPng}, ZIP=${isZip}, RAR=${isRar}, 7Z=${is7z}`);
         
+        // 🔥 CRITICAL: Use specialized fixers for different archive types!
+        
+        // ZIP files - need offset fixing
+        if (isZip) {
+            console.log('🎯 Using ZIP fixer for maximum compatibility!');
+            try {
+                const fixedBuffer = await ZipFixer.mergeWithZipFix(imageBuffer, targetBuffer);
+                return {
+                    success: true,
+                    buffer: fixedBuffer,
+                    method: 0,
+                    methodName: 'ZIP Structure Fixer (BEST)'
+                };
+            } catch (error) {
+                console.error('ZIP fixer error:', error);
+                // Continue to other methods
+            }
+        }
+        
+        // RAR files - usually work with direct concatenation
+        if (isRar) {
+            console.log('🎯 Using RAR handler!');
+            try {
+                const fixedBuffer = await RarFixer.mergeWithRar(imageBuffer, targetBuffer);
+                return {
+                    success: true,
+                    buffer: fixedBuffer,
+                    method: 0,
+                    methodName: 'RAR Direct Merge'
+                };
+            } catch (error) {
+                console.error('RAR handler error:', error);
+            }
+        }
+        
+        // 7z files - need header offset fixing
+        if (is7z) {
+            console.log('🎯 Using 7z fixer!');
+            try {
+                const fixedBuffer = await SevenZipFixer.mergeWith7z(imageBuffer, targetBuffer);
+                return {
+                    success: true,
+                    buffer: fixedBuffer,
+                    method: 0,
+                    methodName: '7z Header Fixer'
+                };
+            } catch (error) {
+                console.error('7z fixer error:', error);
+            }
+        }
+        
         // Try methods in order of reliability for the detected types
         const methods = [];
         
